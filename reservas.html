@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reserva de visita</title>
+<style>
+* { box-sizing:border-box; }
+body { margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:#f4f7fa; color:#1d2730; }
+main { max-width:560px; margin:0 auto; padding:16px; }
+h1 { font-size:1.35rem; }
+h2 { font-size:1rem; color:#1f5f8b; margin:18px 0 8px; }
+.grid { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+.slot { padding:12px 4px; border:1px solid #b9c6d2; border-radius:8px; background:#fff; font-size:1rem; font-weight:600; }
+.slot:disabled { background:#eceff2; color:#a3acb5; text-decoration:line-through; }
+.slot.mia { background:#1f5f8b; color:#fff; border-color:#1f5f8b; }
+.box { background:#fff; border:1px solid #d9e2ea; border-radius:12px; padding:16px; margin:12px 0; }
+.ok { background:#e5f5ea; border-color:#b8e0c4; }
+.err { background:#fdeaea; border-color:#f0c2c2; }
+.link { background:none; border:0; color:#8a1d1d; text-decoration:underline; font-size:.95rem; padding:0; margin-top:8px; }
+</style>
+</head>
+<body>
+<main>
+<h1>Reserva de visita al piso</h1>
+<div id="estado" class="box">Cargando horarios…</div>
+<div id="slots"></div>
+</main>
+<script>
+const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzUlrg3ESiOFAM4cu6pweTmlnbVsrX2Kvw7Zpm5DONZXz-6GiQuNtGLYBM7I9-Q64ewIg/exec';
+const token = new URLSearchParams(location.search).get('t') || '';
+const elE = document.getElementById('estado'), elS = document.getElementById('slots');
+
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+async function cargar() {
+try {
+const r = await fetch(SCRIPT_URL + '?action=slots&t=' + encodeURIComponent(token));
+const j = await r.json();
+if (!j.ok) throw new Error(j.error);
+pintar(j);
+} catch (e) { elE.className = 'box err'; elE.textContent = e.message || 'Error al cargar.'; elS.innerHTML = ''; }
+}
+
+function pintar(j) {
+if (j.aviso) { elE.className = 'box'; elE.textContent = 'Hola ' + j.nombre + '. ' + j.aviso; elS.innerHTML = ''; return; }
+if (j.reserva) {
+elE.className = 'box ok';
+elE.innerHTML = `Hola ${esc(j.nombre)}. <b>Su visita: ${esc(j.reserva.label)}</b><br>Dirección: ${esc(j.direccion)}<br>
+Puede cambiarla eligiendo otro horario libre.<br><button class="link" id="cancelar">Cancelar mi visita</button>`;
+document.getElementById('cancelar').onclick = () => {
+if (confirm('¿Seguro que quiere cancelar su visita?')) enviar({ action: 'cancelar', t: token });
+};
+} else {
+elE.className = 'box';
+elE.innerHTML = `Hola ${esc(j.nombre)}. Elija un horario libre para visitar el piso.`;
+}
+const dias = {};
+j.slots.forEach(s => { (dias[s.dia] = dias[s.dia] || []).push(s); });
+elS.innerHTML = '';
+Object.keys(dias).forEach(d => {
+const h = document.createElement('h2'); h.textContent = dias[d][0].label.split(' · ')[0]; elS.appendChild(h);
+const g = document.createElement('div'); g.className = 'grid';
+dias[d].forEach(s => {
+const b = document.createElement('button');
+b.className = 'slot'; b.textContent = s.label.split(' · ')[1];
+const mia = j.reserva && j.reserva.id === s.id;
+if (mia) b.classList.add('mia');
+b.disabled = !s.libre && !mia;
+b.onclick = () => { if (!mia && confirm('¿Reservar ' + s.label + '?')) enviar({ action: 'reservar', t: token, slot: s.id }); };
+g.appendChild(b);
+});
+elS.appendChild(g);
+});
+}
+
+async function enviar(data) {
+elE.className = 'box'; elE.textContent = 'Guardando…';
+try {
+const r = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify(data) });
+const j = await r.json();
+if (!j.ok) throw new Error(j.error);
+} catch (e) { alert(e.message || 'Error'); }
+cargar();
+}
+cargar();
+</script>
+</body>
+</html>
