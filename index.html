@@ -117,7 +117,7 @@ function pintarAdultos() {
     d.className = 'adulto';
     d.innerHTML = `<h3>Adulto ${i + 1}</h3>
       <label>Nombre y apellidos *</label><input class="a-nombre" maxlength="80" value="${(p.nombre||'').replace(/"/g,'&quot;')}">
-      <label>Nombre de pila o cómo prefiere que le llamemos (opcional)</label><input class="a-llamar" maxlength="40" value="${(p.llamar||'').replace(/"/g,'&quot;')}">
+      <label>Nacionalidad*</label><input class="a-llamar" maxlength="40" value="${(p.llamar||'').replace(/"/g,'&quot;')}">
       <label>Salario/ingreso neto mensual (€) *</label><input class="a-neto" type="number" inputmode="decimal" min="0" step="1" value="${p.neto||''}">
       <label>Situación laboral *</label><select class="a-contrato"><option value="">Seleccione…</option>
         ${CONTRATOS.map(c => `<option ${p.contrato===c?'selected':''}>${c}</option>`).join('')}</select>
