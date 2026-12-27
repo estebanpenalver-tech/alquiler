@@ -91,11 +91,15 @@
         y organizar la visita. Base: su consentimiento y la aplicación de medidas precontractuales a petición suya.
         No se ceden datos a terceros; se almacenan en Google (Google Workspace) como proveedor. Conservación: <b>todos los datos de este formulario se borrarán al terminar el proceso de selección y, en todo caso, antes del 10 de enero de 2027</b> (al inquilino elegido solo se le pedirán de nuevo los necesarios para el contrato). Puede ejercer acceso, rectificación,
         supresión, oposición, limitación y portabilidad en el contacto indicado, y reclamar ante la AEPD (aepd.es).
-        No se solicita nacionalidad ni datos especialmente protegidos.
+        Al terminar se ofrece una encuesta voluntaria sobre nacionalidad, solo con fines estadísticos: se guarda aparte en Google Forms con la hora de respuesta, sin su nombre ni su móvil, y no se usa para la selección. No se solicitan datos especialmente protegidos.
       </p>
     </div>
 
     <div id="msg" class="msg"></div>
+    <div id="encuesta" class="card" hidden>
+      <h2>Encuesta voluntaria: nacionalidad</h2>
+      <p class="small">Su solicitud ya está enviada. Esta pregunta es opcional y solo sirve para una estadística: se guarda aparte, sin su nombre ni su móvil, y no influye en la selección.</p>
+    </div>
     <button id="enviar" type="submit">Enviar solicitud</button>
     <p class="small" style="text-align:center">Si envía otra solicitud con el mismo móvil, se sustituirá la anterior.</p>
   </form>
@@ -103,6 +107,7 @@
 
 <script>
 const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzUlrg3ESiOFAM4cu6pweTmlnbVsrX2Kvw7Zpm5DONZXz-6GiQuNtGLYBM7I9-Q64ewIg/exec';
+const ENCUESTA_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSfP6EmnXSwRJ6p-NxAKCuFTopEo-YILwsEY2inM_21GdT6nyw/viewform?embedded=true';
 const CONTRATOS = ['Indefinido','Funcionario','Temporal','Fijo discontinuo','Autónomo','Pensionista','Sin ingresos laborales'];
 
 function pintarAdultos() {
@@ -179,6 +184,13 @@ document.getElementById('f').addEventListener('submit', async (ev) => {
     if (!j.ok) throw new Error(j.error || 'Error');
     $('f').querySelectorAll('.card').forEach(c => c.style.display = 'none');
     b.style.display = 'none';
+    if (!j.actualizada) {
+      const marco = document.createElement('iframe');
+      marco.src = ENCUESTA_URL; marco.title = 'Encuesta voluntaria de nacionalidad';
+      marco.style.cssText = 'width:100%;height:560px;border:0';
+      $('encuesta').appendChild(marco);
+      $('encuesta').style.display = ''; $('encuesta').hidden = false;
+    }
     mostrar(j.actualizada ? 'Solicitud actualizada. ¡Gracias!' :
       'Solicitud recibida. ¡Gracias! Si es preseleccionado, recibirá un WhatsApp para elegir hora de visita.', true);
   } catch (e) {
